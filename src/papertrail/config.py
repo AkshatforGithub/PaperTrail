@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     judge_model: str = ""  # faithfulness judge; empty = same as llm_model
 
-    # Computed database URL (filled in at initialization)
+    # DATABASE_URL (e.g. Neon's pooled URL, written to .env by `neon deploy`) wins.
+    # If unset, the URL is built from the POSTGRES_* parts (local docker-compose DB).
     database_url: str = ""
 
     # Guardrails
@@ -47,5 +48,6 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     s = Settings()
-    s.database_url = s._compute_database_url()
+    if not s.database_url:
+        s.database_url = s._compute_database_url()
     return s

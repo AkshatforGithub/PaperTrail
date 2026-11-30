@@ -106,7 +106,8 @@ class AskResponse(BaseModel):
 def health() -> dict:
     """API liveness plus a quick database ping, used by the page's status dot."""
     try:
-        with psycopg.connect(get_settings().database_url, connect_timeout=2) as conn:
+        # 10s, not 2s: a cold Neon compute plus TLS to a remote region can take several seconds.
+        with psycopg.connect(get_settings().database_url, connect_timeout=10) as conn:
             conn.execute("SELECT 1")
         database = "ok"
     except psycopg.Error:

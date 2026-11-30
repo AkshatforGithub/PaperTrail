@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "https://akshatforgithub--papertrail-web.us-east.modal.run/$1" }
+  ]
+}

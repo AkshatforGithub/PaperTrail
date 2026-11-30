@@ -21,3 +21,5 @@ dist/
 .vscode/
 .idea/
 CLAUDE.md
+.neon
+node_modules/
