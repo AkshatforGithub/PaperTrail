@@ -51,7 +51,31 @@ def hybrid_search(
     finally:
         if own_conn:
             conn.close()
-    return rrf_fuse([vec, kw])[:k]
+    vec_ranks = _ranks(vec)
+    kw_ranks = _ranks(kw)
+    return [_with_trace(c, vec_ranks, kw_ranks) for c in rrf_fuse([vec, kw])[:k]]
+
+
+def _ranks(ranking: list[RetrievedChunk]) -> dict[int, tuple[int, float]]:
+    return {c.chunk_id: (rank, c.score) for rank, c in enumerate(ranking, 1)}
+
+
+def _with_trace(
+    chunk: RetrievedChunk,
+    vec_ranks: dict[int, tuple[int, float]],
+    kw_ranks: dict[int, tuple[int, float]],
+) -> RetrievedChunk:
+    """Attach each retriever's rank and score to a fused chunk. Ranking is unchanged."""
+    v = vec_ranks.get(chunk.chunk_id)
+    w = kw_ranks.get(chunk.chunk_id)
+    return replace(
+        chunk,
+        vector_rank=v[0] if v else None,
+        vector_score=v[1] if v else None,
+        keyword_rank=w[0] if w else None,
+        keyword_score=w[1] if w else None,
+        rrf_score=chunk.score,
+    )
 
 
 def hybrid_rerank_search(

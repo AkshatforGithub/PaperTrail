@@ -8,8 +8,6 @@ RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install -e .
-COPY static ./static
-COPY templates ./templates
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "papertrail.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]

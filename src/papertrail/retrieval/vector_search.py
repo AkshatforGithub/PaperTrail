@@ -19,6 +19,13 @@ class RetrievedChunk:
     chunk_index: int
     content: str
     score: float  # cosine similarity (1 - cosine distance); higher is better
+    # Per-stage trace, filled in by hybrid_search so the UI can show "how retrieved".
+    # None means the chunk was not in that retriever's candidate list.
+    vector_rank: int | None = None
+    vector_score: float | None = None
+    keyword_rank: int | None = None
+    keyword_score: float | None = None
+    rrf_score: float | None = None
 
 
 # `<=>` is pgvector's cosine distance, matching the HNSW vector_cosine_ops index.
