@@ -14,7 +14,8 @@ Top-5 chunk recall rose from **68.6% to 87.1%** (MRR@10 from 0.535 to 0.812) on 
 - **Embeddings:** `BAAI/bge-small-en-v1.5` (384-dim, normalized, with the query prefix on questions).
 - **Reranker:** `cross-encoder/ms-marco-MiniLM-L-6-v2`.
 - **Generation:** Groq OpenAI-compatible API. The prompt numbers the top-5 chunks as [1] to [5] and requires a `[n]` citation after each sentence, or the exact abstention sentence "I can't find this in the indexed papers."
-- **API:** FastAPI with `/health` and `/ask`.
+- **API:** FastAPI with `/health` (API + database check), `/ask`, and `/`, a single-page web UI with clickable citations and a "how retrieved" panel of per-stage scores.
+- **Hosting:** live at **https://papertrail-tau-three.vercel.app**. Vercel proxies to the FastAPI app on Modal; the database is Neon Postgres + pgvector.
 
 ## Evaluation method
 
@@ -71,23 +72,49 @@ How far to trust the judge:
 
 ## Run it
 
-```bash
-docker compose up -d                       # Postgres + pgvector
-python -m venv .venv && source .venv/bin/activate
-pip install -e .
-cp .env.example .env                       # then add your GROQ_API_KEY
+Try it without installing anything: **https://papertrail-tau-three.vercel.app**. The first request after a few idle minutes takes about 20 s while the backend wakes up.
 
-make ingest ARGS="--ids-file evaluation/corpus.txt --reingest"
+Run it locally:
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env                       # add GROQ_API_KEY and LLM_MODEL
+
+# Database: either a local Postgres + pgvector ...
+docker compose up -d db
+# ... or a hosted one: set DATABASE_URL in .env (e.g. Neon, ?sslmode=require)
+
+make ingest ARGS="--ids-file evaluation/corpus.txt --reingest"   # fetch, chunk, embed 100 papers
 
 python scripts/search.py "your question"   # retrieval only
 
-uvicorn papertrail.api.main:app --reload
-curl localhost:8000/health
-curl -s -X POST localhost:8000/ask -H "Content-Type: application/json" \
+uvicorn papertrail.api.main:app --reload --port 8001   # 8000 is used by the dockerised API
+```
+
+Then open `http://localhost:8001` for the web UI, or call the API directly:
+
+```bash
+curl localhost:8001/health
+curl -s -X POST localhost:8001/ask -H "Content-Type: application/json" \
   -d '{"question": "your question", "verify": false}'
 ```
 
-Interactive API docs are at `http://localhost:8000/docs` while the server runs.
+Interactive API docs are at `http://localhost:8001/docs` while the server runs.
+
+Run everything in Docker instead (API on port 8000, reads `.env`):
+
+```bash
+docker compose up -d --build
+```
+
+Deploy (needs Modal and Vercel accounts):
+
+```bash
+modal secret create papertrail-secrets --from-dotenv .env --force   # DATABASE_URL, GROQ_API_KEY, LLM_MODEL, JUDGE_MODEL
+modal deploy modal_app.py                                           # prints the backend URL
+# Put that URL in deploy/vercel/vercel.json, then deploy that folder to Vercel.
+```
 
 <!-- Add a screenshot here: ![API docs](docs/api_docs.png) -->
 
@@ -99,7 +126,7 @@ python evaluation/compare_runs.py --md                 # results table
 python evaluation/run_faithfulness.py --name my_faith --n 30 --judge-model MODEL
 python evaluation/judge_sanity.py --name my_faith --judge-model MODEL --max 15
 python evaluation/hand_check.py --name my_faith        # flagged + sampled answers with sources
-pytest                                                 # DB tests need Docker up
+pytest                                                 # DB tests need a reachable, ingested database
 ```
 
 ## Repository layout
@@ -112,9 +139,12 @@ ingestion/ fetch, parse, chunk, pipeline
 retrieval/ vector_search, keyword_search, hybrid, rerank, registry
 generation/ llm, answer, faithfulness
 api/main.py FastAPI app
+templates/index.html web UI
 evaluation/ corpus, questions, run_eval, compare_runs, faithfulness tools, results/
 scripts/ search, corpus freezing, question drafting and validation helpers
 tests/ pytest suite
+modal_app.py Modal deployment of the API
+deploy/vercel/ Vercel proxy config
 
 
 ## Limitations
