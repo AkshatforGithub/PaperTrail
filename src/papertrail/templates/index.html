@@ -57,7 +57,6 @@
   .topbar { border-bottom: 1px solid var(--border); }
   .topbar .wrap { display: flex; align-items: center; gap: 2rem; height: 76px; }
   .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; font-size: 1.55rem; font-weight: 600; letter-spacing: -0.01em; }
-  .brand-mark { width: 46px; height: 46px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; color: var(--accent); }
   .nav { display: flex; gap: 0.4rem; }
   .nav a {
     display: inline-flex; align-items: center; gap: 0.45rem;
@@ -274,14 +273,10 @@
 <header class="topbar">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="PaperTrail home">
-      <span class="brand-mark">
-        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19M9 11h7M9 14h7M9 17h5"/></g></svg>
-      </span>
       PaperTrail
     </a>
     <nav class="nav" aria-label="Primary">
       <a href="#top" class="active"><svg width="17" height="17"><use href="#i-spark-o"/></svg>Research</a>
-      <a href="#metrics"><svg width="17" height="17"><use href="#i-bars"/></svg>Metrics</a>
     </nav>
     <div class="top-right">
       <span class="status" id="db-status" title="Checking database…"><span class="dot" id="db-dot"></span><span id="db-text">Checking…</span></span>
@@ -372,7 +367,7 @@
         <textarea id="q" rows="1" maxlength="{{ max_question_length }}" placeholder="Ask a question across research papers…" aria-label="Question"></textarea>
       </div>
       <div class="search-foot">
-        <label class="check"><input type="checkbox" id="verify" checked> Verify answer with grounding judge</label>
+        <label class="check"><input type="checkbox" id="verify"> Verify answer with grounding judge</label>
         <span class="info" tabindex="0" aria-label="About the grounding judge">
           <svg width="20" height="20"><use href="#i-info"/></svg>
           <span class="tip">A second model reads each cited passage and checks it actually supports the sentence. Slower, and it uses an extra LLM call.</span>
